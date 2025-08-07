@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>欢迎使用SA远程注入</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e6e6e6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            touch-action: none;
+        }
+        
+        .screen-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #64ffda;
+            z-index: 100;
+        }
+        
+        .floating-menu {
+            position: fixed;
+            top: 150px;
+            left: 40px;
+            width: 85vw;
+            max-width: 420px;
+            background: rgba(20, 20, 40, 0.95);
+            border-radius: 18px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(100, 255, 218, 0.3);
+            overflow: hidden;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        
+        .floating-menu.active {
+            transform: scale(1);
+        }
+        
+        .menu-header {
+            background: linear-gradient(90deg, #0f3460, #1a1a2e);
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(100, 255, 218, 0.2);
+        }
+        
+        .menu-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: #64ffda;
+            text-shadow: 0 0 10px rgba(100, 255, 218, 0.7);
+        }
+        
+        .device-info {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 5px;
+            color: #aaa;
+        }
+        
+        .close-btn {
+            background: rgba(255, 75, 75, 0.2);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            color: #ff4b4b;
+        }
+        
+        .menu-tabs {
+            display: flex;
+            background: rgba(15, 15, 30, 0.9);
+            border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+        }
+        
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 16px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-size: 16px;
+            position: relative;
+            color: #aaa;
+        }
+        
+        .tab.active {
+            color: #64ffda;
+            background: rgba(100, 255, 218, 0.05);
+        }
+        
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 3px;
+            background: linear-gradient(90deg, #64ffda, #00b4d8);
+            border-radius: 3px;
+        }
+        
+        .menu-content {
+            padding: 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .section {
+            margin-bottom: 28px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(100, 255, 218, 0.2);
+            color: #64ffda;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title::before {
+            content: '◆';
+            margin-right: 10px;
+            font-size: 12px;
+            color: #64ffda;
+        }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+        }
+        
+        .option {
+            background: rgba(40, 40, 70, 0.4);
+            border-radius: 12px;
+            padding: 15px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(100, 255, 218, 0.1);
+        }
+        
+        .option:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border-color: rgba(100, 255, 218, 0.3);
+        }
+        
+        .option-label {
+            font-size: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .option-label::before {
+            content: '•';
+            margin-right: 8px;
+            color: #64ffda;
+            font-size: 20px;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: block;
+            width: 54px;
+            height: 28px;
+            margin: 0 auto;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2c2c54;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider::before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        input:checked + .slider {
+            background: linear-gradient(90deg, #64ffda, #00b4d8);
+        }
+        
+        input:checked + .slider::before {
+            transform: translateX(26px);
+        }
+        
+        .slider-value {
+            font-size: 15px;
+            background: linear-gradient(90deg, rgba(100, 255, 218, 0.1), rgba(0, 180, 216, 0.1));
+            padding: 5px 12px;
+            border-radius: 20px;
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+        
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        
+        .slider-container input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, #64ffda, #00b4d8);
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.8);
+            border: 2px solid #64ffda;
+        }
+        
+        .button {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin-top: 15px;
+            background: linear-gradient(90deg, #0f3460, #1a1a2e);
+            border: none;
+            border-radius: 12px;
+            color: #e6e6e6;
+            font-size: 16px;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .button::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+        
+        .button:active::after {
+            left: 100%;
+        }
+        
+        .button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .button.activate {
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+        }
+        
+        .button.reset {
+            background: linear-gradient(90deg, #ff416c, #ff4b2b);
+        }
+        
+        .drag-handle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            z-index: 10;
+            cursor: move;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 18px 24px;
+            background: rgba(20, 20, 40, 0.98);
+            border-radius: 14px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+            border-left: 5px solid #64ffda;
+            z-index: 2000;
+            max-width: 350px;
+            transform: translateX(110%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification-title {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #64ffda;
+        }
+        
+        .notification-message {
+            font-size: 15px;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(100, 255, 218, 0.1);
+            font-size: 13px;
+            color: #aaa;
+        }
+        
+        @media (max-width: 600px) {
+            .floating-menu {
+                width: 92vw;
+                left: 20px;
+            }
+            
+            .menu-header {
+                padding: 18px 20px;
+            }
+            
+            .menu-title {
+                font-size: 20px;
+            }
+            
+            .tab {
+                padding: 14px 0;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="screen-info">官方TG频道: @KNROOT6</div>
+    
+    <!-- 悬浮菜单 -->
+    <div class="floating-menu active" id="floatingMenu">
+        <div class="drag-handle" id="dragHandle"></div>
+        <div class="menu-header">
+            <div>
+                <div class="menu-title">SA注入v1.6</div>
+                <div class="device-info">已适配PUBGM 3.9 版本</div>
+            </div>
+            <div class="close-btn" id="closeBtn">✕</div>
+        </div>
+        
+        <div class="menu-tabs">
+            <div class="tab active" data-tab="home">主页</div>
+            <div class="tab" data-tab="player">玩家</div>
+            <div class="tab" data-tab="weapons">武器</div>
+            <div class="tab" data-tab="settings">设置</div>
+        </div>
+        
+        <div class="menu-content">
+            <!-- 主页内容 -->
+            <div class="tab-content active" id="home-tab">
+                <div class="section">
+                    <div class="section-title">系统状态</div>
+                    <div class="options-grid">
+                        <div class="option">
+                            <div class="option-label">菜单状态</div>
+                            <div class="slider-value active">已激活</div>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">游戏版本</div>
+                            <div class="slider-value">v3.9.5</div>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">玩家数量</div>
+                            <div class="slider-value">权限不足</div>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">屏幕分辨率</div>
+                            <div class="slider-value">权限不足</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">快捷功能</div>
+                    <button class="button activate" id="activateAll">激活所有作弊</button>
+                    <button class="button" id="invisibleMode">隐身模式</button>
+                    <button class="button reset" id="resetAll">重置所有设置</button>
+                </div>
+            </div>
+            
+            <!-- 玩家内容 -->
+            <div class="tab-content" id="player-tab">
+                <div class="section">
+                    <div class="section-title">玩家属性</div>
+                    <div class="options-grid">
+                        <div class="option">
+                            <div class="option-label">超级广角</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="godMode">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">探头天线</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="infiniteHealth">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">一键绘制</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="infiniteAmmo" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">攀爬穿墙</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="noClip">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">移动设置</div>
+                    <div class="option" style="grid-column: span 2;">
+                        <div class="option-label">移动速度</div>
+                        <div class="slider-container">
+                            <input type="range" id="speedSlider" min="1" max="10" value="3">
+                            <div class="slider-value" id="speedValue">3x 速度</div>
+                        </div>
+                    </div>
+                    <div class="option" style="grid-column: span 2;">
+                        <div class="option-label">跳跃高度</div>
+                        <div class="slider-container">
+                            <input type="range" id="jumpSlider" min="1" max="5" value="1" step="0.5">
+                            <div class="slider-value" id="jumpValue">1x 高度</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 武器内容 -->
+            <div class="tab-content" id="weapons-tab">
+                <div class="section">
+                    <div class="section-title">武器属性</div>
+                    <div class="options-grid">
+                        <div class="option">
+                            <div class="option-label">无后防抖</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="noRecoil" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">坐标追踪</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="aimBot">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">视角追踪</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="armorPiercing">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">头部范围</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="infiniteClip" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">武器参数</div>
+                    <div class="option" style="grid-column: span 2;">
+                        <div class="option-label">射速倍数</div>
+                        <div class="slider-container">
+                            <input type="range" id="damageSlider" min="1" max="10" value="1">
+                            <div class="slider-value" id="damageValue">1x 倍数</div>
+                        </div>
+                    </div>
+                    <div class="option" style="grid-column: span 2;">
+                        <div class="option-label">范围倍数</div>
+                        <div class="slider-container">
+                            <input type="range" id="rangeSlider" min="1" max="5" value="1" step="0.5">
+                            <div class="slider-value" id="rangeValue">1x 范围</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 设置内容 -->
+            <div class="tab-content" id="settings-tab">
+                <div class="section">
+                    <div class="section-title">菜单设置</div>
+                    <div class="option" style="grid-column: span 2;">
+                        <div class="option-label">菜单大小</div>
+                        <div class="slider-container">
+                            <input type="range" id="sizeSlider" min="80" max="120" value="100">
+                            <div class="slider-value" id="sizeValue">100% 大小</div>
+                        </div>
+                    </div>
+                    <div class="option" style="grid-column: span 2;">
+                        <div class="option-label">菜单亮度</div>
+                        <div class="slider-container">
+                            <input type="range" id="opacitySlider" min="20" max="100" value="95">
+                            <div class="slider-value" id="opacityValue">95% 亮度</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">其他设置</div>
+                    <div class="options-grid">
+                        <div class="option">
+                            <div class="option-label">震动反馈</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="vibration" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">音效提示</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="sound">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">暗黑模式</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="darkMode" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="option">
+                            <div class="option-label">性能模式</div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="performance">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">状态: 已连接</div>
+            <div class="status-item">FPS: 60</div>
+            <div class="status-item">Ping: 32ms</div>
+        </div>
+    </div>
+    
+    <!-- 通知 -->
+    <div class="notification" id="notification">
+        <div class="notification-title" id="notificationTitle">屏幕适配成功</div>
+        <div class="notification-message" id="notificationMessage">欢迎使用SA注入 祝您稳定连打一辈子!</div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const floatingMenu = document.getElementById('floatingMenu');
+        const dragHandle = document.getElementById('dragHandle');
+        const closeBtn = document.getElementById('closeBtn');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const notification = document.getElementById('notification');
+        const notificationTitle = document.getElementById('notificationTitle');
+        const notificationMessage = document.getElementById('notificationMessage');
+        
+        // 初始化菜单位置
+        floatingMenu.style.left = '40px';
+        floatingMenu.style.top = '150px';
+        
+        // 显示通知
+        function showNotification(title, message) {
+            notificationTitle.textContent = title;
+            notificationMessage.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3500);
+        }
+        
+        // 初始化显示通知
+        setTimeout(() => {
+            showNotification('屏幕已优化', '菜单已完美适配您的设备分辨率');
+        }, 500);
+        
+        // 拖动功能
+        let isDragging = false;
+        let offsetX, offsetY;
+        
+        dragHandle.addEventListener('mousedown', startDrag);
+        dragHandle.addEventListener('touchstart', startDragTouch);
+        
+        function startDrag(e) {
+            isDragging = true;
+            offsetX = e.clientX - floatingMenu.getBoundingClientRect().left;
+            offsetY = e.clientY - floatingMenu.getBoundingClientRect().top;
+            e.preventDefault();
+        }
+        
+        function startDragTouch(e) {
+            isDragging = true;
+            const touch = e.touches[0];
+            offsetX = touch.clientX - floatingMenu.getBoundingClientRect().left;
+            offsetY = touch.clientY - floatingMenu.getBoundingClientRect().top;
+            e.preventDefault();
+        }
+        
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', dragTouch);
+        
+        document.addEventListener('mouseup', stopDrag);
+        document.addEventListener('touchend', stopDrag);
+        
+        function drag(e) {
+            if (isDragging) {
+                floatingMenu.style.left = (e.clientX - offsetX) + 'px';
+                floatingMenu.style.top = (e.clientY - offsetY) + 'px';
+            }
+        }
+        
+        function dragTouch(e) {
+            if (isDragging) {
+                const touch = e.touches[0];
+                floatingMenu.style.left = (touch.clientX - offsetX) + 'px';
+                floatingMenu.style.top = (touch.clientY - offsetY) + 'px';
+            }
+        }
+        
+        function stopDrag() {
+            isDragging = false;
+        }
+        
+        // 关闭按钮
+        closeBtn.addEventListener('click', () => {
+            floatingMenu.style.display = 'none';
+            showNotification('菜单已隐藏', '点击屏幕任意位置重新显示菜单');
+        });
+        
+        // 标签切换
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // 移除所有active类
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                
+                // 添加active类到当前标签
+                tab.classList.add('active');
+                const tabName = tab.getAttribute('data-tab');
+                document.getElementById(`${tabName}-tab`).classList.add('active');
+            });
+        });
+        
+        // 重新显示菜单
+        document.addEventListener('click', (e) => {
+            if (floatingMenu.style.display === 'none' && 
+                !e.target.closest('.floating-menu')) {
+                floatingMenu.style.display = 'block';
+            }
+        });
+        
+        // 滑块值更新
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const damageSlider = document.getElementById('damageSlider');
+        const damageValue = document.getElementById('damageValue');
+        const jumpSlider = document.getElementById('jumpSlider');
+        const jumpValue = document.getElementById('jumpValue');
+        const rangeSlider = document.getElementById('rangeSlider');
+        const rangeValue = document.getElementById('rangeValue');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        const opacitySlider = document.getElementById('opacitySlider');
+        const opacityValue = document.getElementById('opacityValue');
+        
+        speedSlider.addEventListener('input', () => {
+            speedValue.textContent = `${speedSlider.value}x 速度`;
+        });
+        
+        damageSlider.addEventListener('input', () => {
+            damageValue.textContent = `${damageSlider.value}x 伤害`;
+        });
+        
+        jumpSlider.addEventListener('input', () => {
+            jumpValue.textContent = `${jumpSlider.value}x 高度`;
+        });
+        
+        rangeSlider.addEventListener('input', () => {
+            rangeValue.textContent = `${rangeSlider.value}x 射程`;
+        });
+        
+        sizeSlider.addEventListener('input', () => {
+            sizeValue.textContent = `${sizeSlider.value}% 大小`;
+            floatingMenu.style.transform = `scale(${sizeSlider.value / 100})`;
+        });
+        
+        opacitySlider.addEventListener('input', () => {
+            opacityValue.textContent = `${opacitySlider.value}% 透明度`;
+            floatingMenu.style.opacity = `${opacitySlider.value / 100}`;
+        });
+        
+        // 按钮功能
+        document.getElementById('activateAll').addEventListener('click', () => {
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = true;
+            });
+            speedSlider.value = 5;
+            speedValue.textContent = '5x 速度';
+            damageSlider.value = 5;
+            damageValue.textContent = '5x 伤害';
+            jumpSlider.value = 2.5;
+            jumpValue.textContent = '2.5x 高度';
+            rangeSlider.value = 3;
+            rangeValue.textContent = '3x 射程';
+            
+            showNotification('所有功能已激活', '一键绘制、无后防抖等功能已启用');
+        });
+        
+        document.getElementById('resetAll').addEventListener('click', () => {
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            document.getElementById('infiniteAmmo').checked = true;
+            document.getElementById('noRecoil').checked = true;
+            document.getElementById('infiniteClip').checked = true;
+            document.getElementById('vibration').checked = true;
+            document.getElementById('darkMode').checked = true;
+            
+            speedSlider.value = 3;
+            speedValue.textContent = '3x 速度';
+            damageSlider.value = 1;
+            damageValue.textContent = '1x 伤害';
+            jumpSlider.value = 1;
+            jumpValue.textContent = '1x 高度';
+            rangeSlider.value = 1;
+            rangeValue.textContent = '1x 射程';
+            sizeSlider.value = 100;
+            sizeValue.textContent = '100% 大小';
+            opacitySlider.value = 95;
+            opacityValue.textContent = '95% 透明度';
+            
+            floatingMenu.style.transform = 'scale(1)';
+            floatingMenu.style.opacity = '0.95';
